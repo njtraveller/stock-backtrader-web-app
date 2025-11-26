@@ -10,3 +10,5 @@ streamlit==1.44.1
 streamlit_echarts==0.4.0
 python-dotenv==1.0.0
 requests==2.32.3
+scikit-learn==1.5.1  # 新增：机器学习库
+numpy==1.26.4  # 新增：数值计算库（确保版本兼容）
