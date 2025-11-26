@@ -6,17 +6,16 @@ from pydantic import BaseModel
 
 class AkshareParams(BaseModel):
     """AkshareParams 模型"""
-
     symbol: str
     period: str
     start_date: str
     end_date: str
     adjust: str
+    market: str  # 新增：市场类型，'a'表示A股，'hk'表示港股
 
 
 class BacktraderParams(BaseModel):
     """BacktraderParams 模型"""
-
     start_date: datetime.date
     end_date: datetime.date
     start_cash: float
@@ -26,6 +25,5 @@ class BacktraderParams(BaseModel):
 
 class StrategyBase(BaseModel):
     """策略基础模型"""
-
     name: str
     params: Dict[str, Any]

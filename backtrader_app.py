@@ -14,22 +14,28 @@ st.set_page_config(page_title="backtrader", page_icon=":chart_with_upwards_trend
 def main():
     ak_params = akshare_selector_ui()
     bt_params = backtrader_selector_ui()
+
+    # 显示当前选择的市场
+    market_name = "A股" if ak_params.market == "a" else "港股"
+    st.sidebar.info(f"当前市场: {market_name}")
+
     if ak_params.symbol:
         stock_df = gen_stock_df(ak_params)
         if stock_df.empty:
-            st.error("Get stock data failed!")
+            st.error(f"获取{market_name}数据失败，请检查代码是否正确！")
             return
 
-        st.subheader("Kline")
+        st.subheader(f"{market_name}K线图")
         kline = draw_pro_kline(stock_df)
         st_pyecharts(kline, height="500px")
 
-        st.subheader("Strategy")
-        name = st.selectbox("strategy", list(strategy_dict.keys()))
+        st.subheader("策略回测")
+        name = st.selectbox("选择策略", list(strategy_dict.keys()))
         submitted, params = params_selector_ui(strategy_dict[name])
         if submitted:
-            logger.info(f"akshare: {ak_params}")
-            logger.info(f"backtrader: {bt_params}")
+            logger.info(f"akshare参数: {ak_params}")
+            logger.info(f"backtrader参数: {bt_params}")
+            # 数据列名映射，保持与回测引擎兼容
             stock_df = stock_df.rename(
                 columns={
                     "日期": "date",

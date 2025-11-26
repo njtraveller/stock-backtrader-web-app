@@ -17,7 +17,7 @@ model_hash_func = lambda x: x.model_dump()
 
 @st.cache_data(hash_funcs={AkshareParams: model_hash_func})
 def gen_stock_df(ak_params: AkshareParams) -> pd.DataFrame:
-    """生成股票数据
+    """生成股票数据，支持A股和港股
 
     Args:
         ak_params (AkshareParams): akshare 参数
@@ -25,15 +25,42 @@ def gen_stock_df(ak_params: AkshareParams) -> pd.DataFrame:
     Returns:
         pd.DataFrame: 股票历史数据
     """
-    df = ak.stock_zh_a_hist(**ak_params.model_dump())
-    if not df.empty:
-        return df[["日期", "开盘", "收盘", "最高", "最低", "成交量"]]
-    return pd.DataFrame()
+    try:
+        # tijiao
+        # 根据市场类型选择不同的数据源
+        if ak_params.market == 'a':
+            # A股数据获取
+            df = ak.stock_zh_a_hist(**ak_params.model_dump(exclude={"market"}))
+            if not df.empty:
+                return df[["日期", "开盘", "收盘", "最高", "最低", "成交量"]]
+        else:
+            # 港股数据获取
+            # 港股接口参数与A股不同，需要单独处理
+            df = ak.stock_hk_hist(
+                symbol=ak_params.symbol,
+                start_date=ak_params.start_date,
+                end_date=ak_params.end_date,
+                period=ak_params.period
+            )
+            if not df.empty:
+                # 港股数据字段映射到统一格式
+                return df.rename(columns={
+                    "日期": "日期",
+                    "开盘价": "开盘",
+                    "收盘价": "收盘",
+                    "最高价": "最高",
+                    "最低价": "最低",
+                    "成交量": "成交量"
+                })[["日期", "开盘", "收盘", "最高", "最低", "成交量"]]
+        return pd.DataFrame()
+    except Exception as e:
+        logger.error(f"获取股票数据失败: {str(e)}")
+        return pd.DataFrame()
 
 
 @st.cache_data(hash_funcs={StrategyBase: model_hash_func, BacktraderParams: model_hash_func})
 def run_backtrader(stock_df: pd.DataFrame, strategy: StrategyBase, bt_params: BacktraderParams) -> pd.DataFrame:
-    """运行回测
+    """运行回测（保持不变）
 
     Args:
         stock_df (pd.DataFrame): 股票数据
@@ -64,7 +91,7 @@ def run_backtrader(stock_df: pd.DataFrame, strategy: StrategyBase, bt_params: Ba
     # 动态导入策略类
     try:
         strategy_cli = getattr(__import__("strategy"), f"{strategy.name}Strategy")
-        cerebro.optstrategy(strategy_cli, **strategy.params)
+        cerebro.optstrategy(strategy_cli,** strategy.params)
     except (ImportError, AttributeError) as e:
         logger.error(f"策略导入失败: {e}")
         raise ValueError(f"无法找到策略: {strategy.name}Strategy")
