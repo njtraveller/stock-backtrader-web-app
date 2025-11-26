@@ -142,3 +142,7 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# 环境变量文件
+.env
+.env.local

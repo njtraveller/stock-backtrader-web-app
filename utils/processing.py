@@ -26,7 +26,7 @@ def gen_stock_df(ak_params: AkshareParams) -> pd.DataFrame:
         pd.DataFrame: 股票历史数据
     """
     try:
-        # tijiao
+
         # 根据市场类型选择不同的数据源
         if ak_params.market == 'a':
             # A股数据获取
